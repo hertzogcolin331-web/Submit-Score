@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fortnite Tournament Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        fn: {
+                            bg: '#0f1015',
+                            card: '#181920',
+                            border: '#272935',
+                            accent: '#7c3aed',
+                            accentHover: '#6d28d9',
+                            cyan: '#06b6d4',
+                            yellow: '#eab308'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f1015;
+            color: #f3f4f6;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #181920;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #272935;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f4254;
+        }
+        .glass-panel {
+            background: rgba(24, 25, 32, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid #272935;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-purple-600 selection:text-white">
+
+    <!-- Navbar -->
+    <header class="border-b border-fn-border bg-fn-card/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-purple-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-white">FN SCRIMS & TOURNEY</h1>
+                    <p class="text-xs text-gray-400 font-medium">Automated AI Scoreboard & Spreadsheet</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openAdminModal()" id="adminNavBtn" class="px-3 py-2 sm:px-4 sm:py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 text-xs sm:text-sm font-bold transition flex items-center gap-2 border border-purple-500/30 relative">
+                    <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span id="adminBtnText">Admin Login</span>
+                    <span id="pendingBadge" class="hidden px-1.5 py-0.5 text-[10px] font-black rounded-full bg-amber-500 text-black">0</span>
+                </button>
+                <button onclick="exportToCSV()" class="px-3 py-2 sm:px-4 sm:py-2 rounded-xl bg-fn-border hover:bg-gray-700 text-gray-200 text-xs sm:text-sm font-semibold transition flex items-center gap-2 border border-gray-700">
+                    <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span class="hidden sm:inline">Export CSV</span>
+                </button>
+                <button id="resetBoardBtn" onclick="openResetModal()" class="hidden px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs sm:text-sm font-semibold transition border border-red-500/20">
+                    Reset Board
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+        <!-- Points Preview Banner (Matching User's Screenshot) -->
+        <section class="bg-fn-card border border-fn-border rounded-2xl p-4 sm:p-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                    Points Preview & Rules
+                </h2>
+                <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                    Elimination: 1 Kill = 1 pt
+                </span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
+                <div class="bg-[#13141a] border border-fn-border rounded-xl p-3 flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-yellow-400">#1</span>
+                    <span class="text-lg font-extrabold text-white mt-0.5">25 pts</span>
+                </div>
+                <div class="bg-[#13141a] border border-fn-border rounded-xl p-3 flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-gray-400">#2</span>
+                    <span class="text-lg font-extrabold text-white mt-0.5">22 pts</span>
+                </div>
+                <div class="bg-[#13141a] border border-fn-border rounded-xl p-3 flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-amber-600">#3</span>
+                    <span class="text-lg font-extrabold text-white mt-0.5">20 pts</span>
+                </div>
+                <div class="bg-[#13141a] border border-fn-border rounded-xl p-3 flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-gray-400">#4</span>
+                    <span class="text-lg font-extrabold text-white mt-0.5">18 pts</span>
+                </div>
+                <div class="bg-[#13141a] border border-fn-border rounded-xl p-3 flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-gray-400">#5</span>
+                    <span class="text-lg font-extrabold text-white mt-0.5">16 pts</span>
+                </div>
+                <div class="bg-[#13141a] border border-fn-border rounded-xl p-3 flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-gray-400">#6</span>
+                    <span class="text-lg font-extrabold text-white mt-0.5">14 pts</span>
+                </div>
+                <div class="bg-[#13141a] border border-fn-border rounded-xl p-3 flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-gray-400">#7</span>
+                    <span class="text-lg font-extrabold text-white mt-0.5">12 pts</span>
+                </div>
+                <div class="bg-[#13141a] border border-fn-border/50 rounded-xl p-3 flex flex-col justify-between opacity-75">
+                    <span class="text-xs font-semibold text-gray-500">#8+</span>
+                    <span class="text-lg font-extrabold text-gray-400 mt-0.5">0 pts</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Grid: Left Upload Form | Right Live Spreadsheet -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+
+            <!-- Left Column: Submit Match Results (5 cols on lg) -->
+            <div class="lg:col-span-5 bg-fn-card border border-fn-border rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+                <div>
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-extrabold text-white">Submit Match Screenshots</h2>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                            Admin Approval Required
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                        Enter the Team Leader's Fortnite username and upload 1 to 4 match screenshots. An admin will verify and approve your score.
+                    </p>
+                </div>
+
+                <!-- Team Leader Input -->
+                <div>
+                    <label for="leaderUsername" class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-2">
+                        Team Leader Fortnite Username <span class="text-red-400">*</span>
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="leaderUsername" 
+                            placeholder="e.g. Ninja, Bugha, Clix..." 
+                            list="existingLeaders"
+                            autocomplete="off"
+                            class="w-full bg-[#13141a] border border-fn-border focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 rounded-xl px-4 py-3 text-white placeholder-gray-500 text-sm font-medium outline-none transition"
+                        >
+                        <datalist id="existingLeaders"></datalist>
+                    </div>
+                    <p id="leaderMatchHint" class="text-xs text-cyan-400 mt-1.5 hidden flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>Existing player found! New stats will be added to their column/row.</span>
+                    </p>
+                </div>
+
+                <!-- Image Upload Dropzone -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-300">
+                            Match Screenshots (<span id="imageCount">0</span>/4) <span class="text-red-400">* Required</span>
+                        </label>
+                        <button type="button" onclick="clearImages()" id="clearImagesBtn" class="text-xs text-gray-400 hover:text-red-400 hidden">
+                            Clear all
+                        </button>
+                    </div>
+
+                    <div 
+                        id="dropZone"
+                        onclick="document.getElementById('fileInput').click()"
+                        class="border-2 border-dashed border-fn-border hover:border-purple-500/70 bg-[#13141a]/60 hover:bg-[#13141a] rounded-2xl p-6 text-center cursor-pointer transition group"
+                    >
+                        <input 
+                            type="file" 
+                            id="fileInput" 
+                            accept="image/*" 
+                            multiple 
+                            class="hidden" 
+                            onchange="handleFileSelect(event)"
+                        >
+                        <div class="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-400 group-hover:scale-110 transition mx-auto flex items-center justify-center mb-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-gray-200">Click or drag up to 4 images here</p>
+                        <p class="text-xs text-gray-500 mt-1">Upload end-of-match placement & elimination screens</p>
+                    </div>
+
+                    <!-- Image Previews Grid -->
+                    <div id="previewGrid" class="grid grid-cols-2 gap-3 mt-3 hidden"></div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="pt-2 space-y-3">
+                    <button 
+                        id="analyzeBtn"
+                        onclick="processScreenshots()"
+                        class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-purple-600/25 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Submit Screenshots for Approval</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Spreadsheet Leaderboard (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Admin Approval Queue Panel (Visible when Admin is logged in OR shows pending status banner to players) -->
+                <div id="pendingStatusBanner" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-amber-300"><span id="bannerPendingCount">0</span> Submission(s) Awaiting Admin Approval</h3>
+                            <p class="text-xs text-amber-200/70">Scores will appear on the spreadsheet once verified by an admin.</p>
+                        </div>
+                    </div>
+                    <button onclick="openAdminModal()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-extrabold transition shrink-0">
+                        Admin Review
+                    </button>
+                </div>
+
+                <!-- Admin Approval Queue (Unlocked with PIN 3692) -->
+                <div id="adminQueuePanel" class="hidden bg-fn-card border-2 border-purple-500/50 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="p-4 sm:p-5 bg-purple-950/30 border-b border-purple-500/30 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <h2 class="text-base font-extrabold text-white">Admin Approval Queue</h2>
+                            <span id="adminQueueCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-black">0 Pending</span>
+                        </div>
+                        <button onclick="logoutAdmin()" class="text-xs font-semibold text-gray-400 hover:text-white underline">
+                            Lock Admin
+                        </button>
+                    </div>
+                    <div id="adminQueueList" class="p-4 sm:p-5 space-y-4 max-h-[500px] overflow-y-auto">
+                        <!-- Pending cards injected here -->
+                    </div>
+                </div>
+
+                <!-- Main Spreadsheet Card -->
+                <div class="bg-fn-card border border-fn-border rounded-2xl shadow-xl overflow-hidden flex flex-col">
+                    <div class="p-5 sm:p-6 border-b border-fn-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2.5">
+                                <h2 class="text-lg font-extrabold text-white">Tournament Spreadsheet</h2>
+                                <span id="playerCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                    0 Teams
+                                </span>
+                            </div>
+                            <p id="spreadsheetSubtitle" class="text-xs text-gray-400 mt-1">Official approved standings. Same usernames automatically merge.</p>
+                        </div>
+                        <!-- Search Filter -->
+                        <div class="relative w-full sm:w-56">
+                            <input 
+                                type="text" 
+                                id="searchLeaderboard" 
+                                oninput="renderSpreadsheet()"
+                                placeholder="Search leader..." 
+                                class="w-full bg-[#13141a] border border-fn-border rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-gray-500 outline-none focus:border-purple-500"
+                            >
+                            <svg class="w-4 h-4 text-gray-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Responsive Spreadsheet Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-[#13141a] border-b border-fn-border text-[11px] font-extrabold uppercase tracking-wider text-gray-400">
+                                    <th class="py-3.5 px-4 text-center w-14">Rank</th>
+                                    <th class="py-3.5 px-4">Leader Username</th>
+                                    <th class="py-3.5 px-3 text-center">Matches</th>
+                                    <th class="py-3.5 px-3 text-center">Best / Avg Place</th>
+                                    <th class="py-3.5 px-3 text-center">Place Pts</th>
+                                    <th class="py-3.5 px-3 text-center">Kills (1pt)</th>
+                                    <th class="py-3.5 px-4 text-right text-cyan-400">Total Pts</th>
+                                    <th id="adminActionColHeader" class="py-3.5 px-3 text-center w-12 hidden"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="spreadsheetBody" class="divide-y divide-fn-border/60 text-sm">
+                                <!-- Rows injected dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="emptyState" class="p-12 text-center">
+                        <div class="w-14 h-14 rounded-2xl bg-[#13141a] border border-fn-border mx-auto flex items-center justify-center text-gray-500 mb-3">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <h3 class="text-sm font-bold text-gray-300">No approved matches yet</h3>
+                        <p class="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
+                            Upload match screenshots on the left. Once approved by an admin, scores will populate here.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Match History Log -->
+        <section id="historySection" class="bg-fn-card border border-fn-border rounded-2xl p-5 sm:p-6 shadow-xl hidden">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-gray-400 mb-4 flex items-center gap-2">
+                <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Recent Match Submissions
+            </h3>
+            <div id="matchHistoryList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- History cards injected dynamically -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Admin Login Modal (PIN 3692) -->
+    <div id="adminLoginModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-fn-card border border-fn-border rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    </div>
+                    <h3 class="text-lg font-extrabold text-white">Admin Access</h3>
+                </div>
+                <button onclick="closeAdminModal()" class="text-gray-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <p class="text-xs text-gray-400">Enter the 4-digit Admin PIN to review, approve, or edit tournament submissions.</p>
+            <div>
+                <input 
+                    type="password" 
+                    id="adminPinInput" 
+                    maxlength="10"
+                    placeholder="Enter Admin PIN..." 
+                    onkeydown="if(event.key === 'Enter') verifyAdminPin()"
+                    class="w-full bg-[#13141a] border border-fn-border focus:border-purple-500 rounded-xl px-4 py-3 text-center text-lg tracking-widest font-bold text-white outline-none"
+                >
+                <p id="adminPinError" class="text-xs text-red-400 mt-2 hidden text-center font-semibold">Incorrect Admin PIN. Try again.</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="closeAdminModal()" class="flex-1 py-2.5 rounded-xl bg-fn-border hover:bg-gray-700 text-gray-200 text-sm font-semibold">Cancel</button>
+                <button onclick="verifyAdminPin()" class="flex-1 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold shadow-lg">Unlock</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screenshot Lightbox Modal for Admin Inspection -->
+    <div id="lightboxModal" onclick="closeLightbox()" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden flex items-center justify-center p-4 cursor-zoom-out">
+        <img id="lightboxImg" src="" alt="Full Screenshot" class="max-w-full max-h-[90vh] rounded-xl border border-gray-700 shadow-2xl">
+    </div>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="resetModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-fn-card border border-fn-border rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-400 mx-auto flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-white">Reset Tournament Board?</h3>
+            <p class="text-xs text-gray-400">This will clear all player scores, kills, placements, and match history from the spreadsheet.</p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-fn-border hover:bg-gray-700 text-gray-200 text-sm font-semibold">Cancel</button>
+                <button onclick="confirmResetBoard()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold">Yes, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastContent" class="px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold flex items-center gap-2.5"></div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. SCORING RULES & STATE MANAGEMENT
+        // ==========================================
+        const PLACEMENT_POINTS = {
+            1: 25,
+            2: 22,
+            3: 20,
+            4: 18,
+            5: 16,
+            6: 14,
+            7: 12
+        };
+        const POINTS_PER_KILL = 1;
+
+        function getPlacementPoints(placement) {
+            const p = parseInt(placement, 10);
+            if (isNaN(p) || p < 1) return 0;
+            return PLACEMENT_POINTS[p] || 0;
+        }
+
+        // In-memory tournament state
+        // Keyed by lowercase username for case-insensitive matching
+        let playersMap = {}; 
+        let pendingSubmissions = []; // Queue awaiting admin approval
+        let matchHistory = [];
+        let uploadedImages = []; // Array of { base64, mimeType, dataUrl }
+        let isAdminAuthenticated = false;
+        const ADMIN_PIN = "3692";
+
+        // ==========================================
+        // 2. ADMIN AUTHENTICATION (PIN: 3692)
+        // ==========================================
+        function openAdminModal() {
+            if (isAdminAuthenticated) {
+                document.getElementById('adminQueuePanel').scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+            document.getElementById('adminPinInput').value = '';
+            document.getElementById('adminPinError').classList.add('hidden');
+            document.getElementById('adminLoginModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminLoginModal').classList.add('hidden');
+        }
+
+        function verifyAdminPin() {
+            const entered = document.getElementById('adminPinInput').value.trim();
+            if (entered === ADMIN_PIN) {
+                isAdminAuthenticated = true;
+                closeAdminModal();
+                updateAdminUIState();
+                showToast('Admin unlocked! You can now approve submissions and edit cells.', 'success');
+            } else {
+                document.getElementById('adminPinError').classList.remove('hidden');
+                document.getElementById('adminPinInput').value = '';
+                document.getElementById('adminPinInput').focus();
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminAuthenticated = false;
+            updateAdminUIState();
+            showToast('Admin mode locked.', 'info');
+        }
+
+        function updateAdminUIState() {
+            const adminBtnText = document.getElementById('adminNavBtn');
+            const btnLabel = document.getElementById('adminBtnText');
+            const resetBtn = document.getElementById('resetBoardBtn');
+            const queuePanel = document.getElementById('adminQueuePanel');
+            const actionColHeader = document.getElementById('adminActionColHeader');
+            const subtitle = document.getElementById('spreadsheetSubtitle');
+
+            if (isAdminAuthenticated) {
+                btnLabel.textContent = 'Admin Active';
+                adminBtnText.classList.replace('bg-purple-600/20', 'bg-emerald-600/20');
+                adminBtnText.classList.replace('text-purple-300', 'text-emerald-300');
+                adminBtnText.classList.replace('border-purple-500/30', 'border-emerald-500/40');
+                resetBtn.classList.remove('hidden');
+                queuePanel.classList.remove('hidden');
+                actionColHeader.classList.remove('hidden');
+                subtitle.textContent = 'Admin Mode: Click any cell to edit values directly. Same usernames merge.';
+            } else {
+                btnLabel.textContent = 'Admin Login';
+                adminBtnText.classList.replace('bg-emerald-600/20', 'bg-purple-600/20');
+                adminBtnText.classList.replace('text-emerald-300', 'text-purple-300');
+                adminBtnText.classList.replace('border-emerald-500/40', 'border-purple-500/30');
+                resetBtn.classList.add('hidden');
+                queuePanel.classList.add('hidden');
+                actionColHeader.classList.add('hidden');
+                subtitle.textContent = 'Official approved standings. Same usernames automatically merge.';
+            }
+
+            renderPendingQueue();
+            renderSpreadsheet();
+        }
+
+        function openLightbox(src) {
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightboxModal').classList.remove('hidden');
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightboxModal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 3. UI & NOTIFICATION HELPERS
+        // ==========================================
+        let toastTimeout;
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const content = document.getElementById('toastContent');
+            
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+                error: 'bg-red-950/95 border-red-500/40 text-red-200',
+                info: 'bg-fn-card/95 border-purple-500/40 text-gray-100'
+            };
+
+            const icons = {
+                success: '<svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>',
+                error: '<svg class="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>',
+                info: '<svg class="w-5 h-5 text-purple-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>'
+            };
+
+            content.className = `px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold flex items-center gap-2.5 backdrop-blur-md ${styles[type] || styles.info}`;
+            content.innerHTML = `${icons[type] || icons.info}<span>${message}</span>`;
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3500);
+        }
+
+        // Check if typed leader username already exists in spreadsheet
+        document.getElementById('leaderUsername').addEventListener('input', (e) => {
+            const val = e.target.value.trim().toLowerCase();
+            const hint = document.getElementById('leaderMatchHint');
+            if (val && playersMap[val]) {
+                hint.classList.remove('hidden');
+            } else {
+                hint.classList.add('hidden');
+            }
+        });
+
+        // ==========================================
+        // 3B. IMAGE UPLOAD & DRAG-AND-DROP (UP TO 4)
+        // ==========================================
+        const dropZone = document.getElementById('dropZone');
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-purple-500', 'bg-purple-500/5');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-purple-500', 'bg-purple-500/5');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-purple-500', 'bg-purple-500/5');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                processFiles(e.dataTransfer.files);
+            }
+        });
+
+        function handleFileSelect(event) {
+            if (event.target.files && event.target.files.length > 0) {
+                processFiles(event.target.files);
+            }
+            event.target.value = ''; // allow re-selecting same file
+        }
+
+        function processFiles(fileList) {
+            const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+            if (files.length === 0) {
+                showToast('Please upload valid image files (PNG, JPG, WebP).', 'error');
+                return;
+            }
+
+            const remainingSlots = 4 - uploadedImages.length;
+            if (remainingSlots <= 0) {
+                showToast('Maximum of 4 screenshots allowed per match!', 'error');
+                return;
+            }
+
+            const filesToAdd = files.slice(0, remainingSlots);
+            if (files.length > remainingSlots) {
+                showToast(`Only added ${remainingSlots} image(s) to stay within the 4-image limit.`, 'info');
+            }
+
+            filesToAdd.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target.result;
+                    const base64 = dataUrl.split(',')[1];
+                    uploadedImages.push({
+                        base64,
+                        mimeType: file.type,
+                        dataUrl
+                    });
+                    renderImagePreviews();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function removeImage(index) {
+            uploadedImages.splice(index, 1);
+            renderImagePreviews();
+        }
+
+        function clearImages() {
+            uploadedImages = [];
+            renderImagePreviews();
+        }
+
+        function renderImagePreviews() {
+            const grid = document.getElementById('previewGrid');
+            const countSpan = document.getElementById('imageCount');
+            const clearBtn = document.getElementById('clearImagesBtn');
+
+            countSpan.textContent = uploadedImages.length;
+
+            if (uploadedImages.length === 0) {
+                grid.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            clearBtn.classList.remove('hidden');
+
+            grid.innerHTML = uploadedImages.map((img, idx) => `
+                <div class="relative group rounded-xl overflow-hidden border border-fn-border bg-[#13141a] aspect-video">
+                    <img src="${img.dataUrl}" alt="Match Screenshot ${idx + 1}" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <button 
+                            type="button"
+                            onclick="removeImage(${idx})"
+                            class="p-1.5 rounded-lg bg-red-600 text-white hover:bg-red-500 transition shadow-lg"
+                            title="Remove image"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                    <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-bold text-gray-200">
+                        #${idx + 1}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 4. GEMINI VISION AI SCREENSHOT EXTRACTION -> PENDING APPROVAL QUEUE
+        // ==========================================
+        async function processScreenshots() {
+            const leaderInput = document.getElementById('leaderUsername').value.trim();
+            if (!leaderInput) {
+                showToast('Please enter the Team Leader Fortnite username first!', 'error');
+                document.getElementById('leaderUsername').focus();
+                return;
+            }
+
+            if (uploadedImages.length === 0) {
+                showToast('Screenshot required! Upload 1 to 4 match screenshots.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('analyzeBtn');
+            const originalBtnHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `
+                <svg class="animate-spin w-5 h-5 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Scanning & Sending to Admin...</span>
+            `;
+
+            try {
+                const prompt = `You are an expert Fortnite tournament referee analyzing end-of-match screenshots for a single match.
+The user uploaded ${uploadedImages.length} screenshot(s) from the SAME match (e.g. different squad/duo teammates' screens or placement + elimination screens).
+Extract:
+1. "placement": The team's final placement rank in the match (e.g., 1 for #1 Victory Royale, 2 for #2, etc.). Look for "#1", "PLACE #2", etc. If not visible, estimate or return 0.
+2. "totalKills": The combined total kills/eliminations for the team in this match. Be careful NOT to double-count if multiple teammates show the exact same "Team Eliminations" total; if screenshots show individual player eliminations, sum them up accurately.
+3. "notes": A short 1-sentence summary of what was read from the image(s).`;
+
+                const parts = [{ text: prompt }];
+                uploadedImages.forEach(img => {
+                    parts.push({
+                        inlineData: {
+                            mimeType: img.mimeType,
+                            data: img.base64
+                        }
+                    });
+                });
+
+                const payload = {
+                    contents: [{ role: "user", parts }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                placement: { type: "INTEGER" },
+                                totalKills: { type: "INTEGER" },
+                                notes: { type: "STRING" }
+                            },
+                            required: ["placement", "totalKills", "notes"]
+                        }
+                    }
+                };
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!rawText) {
+                    throw new Error("Could not extract stats from images.");
+                }
+
+                const parsed = JSON.parse(rawText);
+                
+                // Push submission into Pending Admin Approval Queue
+                pendingSubmissions.unshift({
+                    id: Date.now(),
+                    leaderName: leaderInput,
+                    placement: Math.max(1, parseInt(parsed.placement, 10) || 1),
+                    kills: Math.max(0, parseInt(parsed.totalKills, 10) || 0),
+                    notes: parsed.notes || "AI scanned screenshot stats.",
+                    images: uploadedImages.map(img => img.dataUrl),
+                    submittedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                });
+
+                // Clear upload form
+                clearImages();
+                document.getElementById('leaderUsername').value = '';
+                document.getElementById('leaderMatchHint').classList.add('hidden');
+
+                renderPendingQueue();
+                showToast(`Submitted for ${leaderInput}! Awaiting Admin approval.`, 'info');
+
+            } catch (err) {
+                console.error(err);
+                showToast('Could not read screenshots. Please check your images and try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalBtnHtml;
+            }
+        }
+
+        // Exponential backoff fetch helper
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                const res = await fetch(url, options);
+                if (res.ok) return res;
+                if (res.status === 429 || res.status >= 500) {
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                } else {
+                    throw new Error(`API Error: ${res.status}`);
+                }
+            }
+            throw new Error("Max retries reached.");
+        }
+
+        // ==========================================
+        // 5. ADMIN APPROVAL QUEUE RENDER & ACTIONS
+        // ==========================================
+        function renderPendingQueue() {
+            const count = pendingSubmissions.length;
+            const navBadge = document.getElementById('pendingBadge');
+            const statusBanner = document.getElementById('pendingStatusBanner');
+            const bannerCount = document.getElementById('bannerPendingCount');
+            const queueCountBadge = document.getElementById('adminQueueCountBadge');
+            const queueList = document.getElementById('adminQueueList');
+
+            // Update badges
+            if (count > 0) {
+                navBadge.textContent = count;
+                navBadge.classList.remove('hidden');
+                bannerCount.textContent = count;
+                if (!isAdminAuthenticated) {
+                    statusBanner.classList.remove('hidden');
+                } else {
+                    statusBanner.classList.add('hidden');
+                }
+            } else {
+                navBadge.classList.add('hidden');
+                statusBanner.classList.add('hidden');
+            }
+
+            queueCountBadge.textContent = `${count} Pending`;
+
+            if (count === 0) {
+                queueList.innerHTML = `
+                    <div class="text-center py-6 text-xs text-gray-400">
+                        No pending submissions right now. All match screenshots have been reviewed!
+                    </div>
+                `;
+                return;
+            }
+
+            queueList.innerHTML = pendingSubmissions.map(sub => {
+                const placePts = getPlacementPoints(sub.placement);
+                const killPts = sub.kills * POINTS_PER_KILL;
+                const totalPts = placePts + killPts;
+                const isExisting = Boolean(playersMap[sub.leaderName.toLowerCase()]);
+
+                return `
+                    <div class="bg-[#13141a] border border-fn-border rounded-xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-fn-border pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-white text-sm">${escapeHtml(sub.leaderName)}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded font-bold ${isExisting ? 'bg-cyan-500/15 text-cyan-400' : 'bg-purple-500/15 text-purple-300'}">
+                                    ${isExisting ? 'EXISTING LEADER' : 'NEW LEADER'}
+                                </span>
+                            </div>
+                            <span class="text-xs text-gray-500">${sub.submittedAt} • ${sub.images.length} img(s)</span>
+                        </div>
+
+                        <!-- Clickable Screenshot Thumbnails for Admin Verification -->
+                        <div class="grid grid-cols-4 gap-2">
+                            ${sub.images.map((src, i) => `
+                                <div onclick="openLightbox('${src}')" class="aspect-video rounded-lg overflow-hidden border border-gray-700 cursor-zoom-in relative group">
+                                    <img src="${src}" class="w-full h-full object-cover group-hover:scale-105 transition">
+                                    <span class="absolute bottom-1 right-1 bg-black/75 text-[9px] text-white px-1 rounded">#${i+1}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <p class="text-xs text-gray-400 italic">"${escapeHtml(sub.notes)}"</p>
+
+                        <!-- Admin Editable Placement & Kills before Approval -->
+                        <div class="grid grid-cols-3 gap-2.5 items-end bg-fn-card p-3 rounded-lg border border-fn-border">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Placement (#)</label>
+                                <input 
+                                    type="number" 
+                                    min="1" 
+                                    value="${sub.placement}" 
+                                    onchange="updatePendingField(${sub.id}, 'placement', this.value)"
+                                    class="w-full bg-[#13141a] border border-fn-border focus:border-purple-500 rounded px-2.5 py-1.5 text-sm font-bold text-white outline-none"
+                                >
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Team Kills</label>
+                                <input 
+                                    type="number" 
+                                    min="0" 
+                                    value="${sub.kills}" 
+                                    onchange="updatePendingField(${sub.id}, 'kills', this.value)"
+                                    class="w-full bg-[#13141a] border border-fn-border focus:border-purple-500 rounded px-2.5 py-1.5 text-sm font-bold text-white outline-none"
+                                >
+                            </div>
+                            <div class="text-right">
+                                <span class="block text-[10px] text-gray-400">Calculated</span>
+                                <span class="text-base font-black text-cyan-400">${totalPts} pts</span>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2.5 pt-1">
+                            <button 
+                                onclick="rejectSubmission(${sub.id})" 
+                                class="flex-1 py-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 text-xs font-bold transition"
+                            >
+                                Reject
+                            </button>
+                            <button 
+                                onclick="approveSubmission(${sub.id})" 
+                                class="flex-[2] py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/20 transition"
+                            >
+                                Approve & Add to Sheet
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updatePendingField(id, field, value) {
+            const sub = pendingSubmissions.find(s => s.id === id);
+            if (!sub) return;
+            const num = parseInt(value, 10);
+            if (isNaN(num)) return;
+            if (field === 'placement') sub.placement = Math.max(1, num);
+            if (field === 'kills') sub.kills = Math.max(0, num);
+            renderPendingQueue();
+        }
+
+        function approveSubmission(id) {
+            if (!isAdminAuthenticated) return;
+            const idx = pendingSubmissions.findIndex(s => s.id === id);
+            if (idx === -1) return;
+
+            const sub = pendingSubmissions[idx];
+            pendingSubmissions.splice(idx, 1);
+
+            recordMatchData(sub.leaderName, sub.placement, sub.kills);
+            renderPendingQueue();
+        }
+
+        function rejectSubmission(id) {
+            if (!isAdminAuthenticated) return;
+            const idx = pendingSubmissions.findIndex(s => s.id === id);
+            if (idx === -1) return;
+
+            const sub = pendingSubmissions[idx];
+            pendingSubmissions.splice(idx, 1);
+            renderPendingQueue();
+            showToast(`Rejected submission from ${sub.leaderName}.`, 'info');
+        }
+
+        // ==========================================
+        // 6. CORE DATA MERGING & SPREADSHEET LOGIC
+        // ==========================================
+        function recordMatchData(leaderName, placement, kills) {
+            const key = leaderName.toLowerCase();
+            const placePts = getPlacementPoints(placement);
+            const killPts = kills * POINTS_PER_KILL;
+            const matchTotalPts = placePts + killPts;
+
+            const isExisting = Boolean(playersMap[key]);
+
+            if (!isExisting) {
+                playersMap[key] = {
+                    displayName: leaderName,
+                    matches: 0,
+                    placements: [],
+                    bestPlacement: placement,
+                    totalKills: 0,
+                    placementPoints: 0,
+                    killPoints: 0,
+                    totalPoints: 0
+                };
+            }
+
+            const player = playersMap[key];
+            // Update stats for existing or new leader
+            player.matches += 1;
+            player.placements.push(placement);
+            if (placement < player.bestPlacement) {
+                player.bestPlacement = placement;
+            }
+            player.totalKills += kills;
+            player.placementPoints += placePts;
+            player.killPoints += killPts;
+            player.totalPoints = player.placementPoints + player.killPoints;
+
+            // Add to match history log
+            matchHistory.unshift({
+                id: Date.now(),
+                leader: player.displayName,
+                placement,
+                kills,
+                placePts,
+                killPts,
+                totalPts: matchTotalPts,
+                isUpdate: isExisting,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+
+            updateDatalist();
+            renderSpreadsheet();
+            renderHistory();
+
+            if (isExisting) {
+                showToast(`Updated ${player.displayName}: +${kills} kills, #${placement} (+${matchTotalPts} pts)`, 'success');
+            } else {
+                showToast(`Added ${player.displayName} to spreadsheet (+${matchTotalPts} pts)`, 'success');
+            }
+        }
+
+        // Inline cell editing directly inside the spreadsheet (Admin Only)
+        function editPlayerStat(key, field, newValue) {
+            if (!isAdminAuthenticated) {
+                renderSpreadsheet();
+                return;
+            }
+            const player = playersMap[key];
+            if (!player) return;
+
+            const val = parseInt(newValue, 10);
+            if (isNaN(val) || val < 0) {
+                renderSpreadsheet(); // revert invalid input
+                return;
+            }
+
+            if (field === 'matches') {
+                player.matches = Math.max(1, val);
+            } else if (field === 'bestPlacement') {
+                player.bestPlacement = Math.max(1, val);
+            } else if (field === 'placementPoints') {
+                player.placementPoints = val;
+            } else if (field === 'totalKills') {
+                player.totalKills = val;
+                player.killPoints = val * POINTS_PER_KILL;
+            }
+
+            player.totalPoints = player.placementPoints + player.killPoints;
+            renderSpreadsheet();
+            showToast(`Updated ${player.displayName}'s stats.`, 'info');
+        }
+
+        function deletePlayer(key) {
+            if (!isAdminAuthenticated) return;
+            if (playersMap[key]) {
+                const name = playersMap[key].displayName;
+                delete playersMap[key];
+                updateDatalist();
+                renderSpreadsheet();
+                showToast(`Removed ${name} from spreadsheet.`, 'info');
+            }
+        }
+
+        function updateDatalist() {
+            const datalist = document.getElementById('existingLeaders');
+            datalist.innerHTML = Object.values(playersMap)
+                .map(p => `<option value="${escapeHtml(p.displayName)}">`)
+                .join('');
+        }
+
+        function renderSpreadsheet() {
+            const tbody = document.getElementById('spreadsheetBody');
+            const emptyState = document.getElementById('emptyState');
+            const badge = document.getElementById('playerCountBadge');
+            const searchQuery = document.getElementById('searchLeaderboard').value.trim().toLowerCase();
+
+            // Convert map to array and sort by Total Points DESC, then Kills DESC, then Best Placement ASC
+            const allPlayers = Object.entries(playersMap).map(([key, data]) => ({ key, ...data }));
+            allPlayers.sort((a, b) => {
+                if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+                if (b.totalKills !== a.totalKills) return b.totalKills - a.totalKills;
+                return a.bestPlacement - b.bestPlacement;
+            });
+
+            badge.textContent = `${allPlayers.length} ${allPlayers.length === 1 ? 'Leader' : 'Leaders'}`;
+
+            const filteredPlayers = allPlayers.filter(p => p.displayName.toLowerCase().includes(searchQuery));
+
+            if (allPlayers.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (filteredPlayers.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-8 text-center text-xs text-gray-500">
+                            No matching Fortnite leader found for "${escapeHtml(searchQuery)}"
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filteredPlayers.map((player) => {
+                // Find true overall rank
+                const rank = allPlayers.findIndex(p => p.key === player.key) + 1;
+                
+                let rankBadge = `<span class="text-gray-400 font-bold">${rank}</span>`;
+                if (rank === 1) rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-yellow-500/20 text-yellow-400 font-black border border-yellow-500/30">1</span>`;
+                else if (rank === 2) rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-gray-300/20 text-gray-200 font-black border border-gray-400/30">2</span>`;
+                else if (rank === 3) rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-600/20 text-amber-500 font-black border border-amber-600/30">3</span>`;
+
+                const avgPlace = player.placements.length > 0 
+                    ? (player.placements.reduce((a, b) => a + b, 0) / player.placements.length).toFixed(1)
+                    : player.bestPlacement;
+
+                const disabledAttr = isAdminAuthenticated ? '' : 'disabled';
+                const inputStyle = isAdminAuthenticated 
+                    ? 'bg-transparent hover:bg-[#13141a] focus:bg-[#13141a] border border-transparent focus:border-purple-500 cursor-text' 
+                    : 'bg-transparent border-transparent cursor-default';
+
+                return `
+                    <tr class="hover:bg-[#1e2029] transition group">
+                        <td class="py-3.5 px-4 text-center">${rankBadge}</td>
+                        <td class="py-3.5 px-4 font-bold text-white">
+                            <div class="flex items-center gap-2">
+                                <span>${escapeHtml(player.displayName)}</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-3 text-center">
+                            <input 
+                                type="number" 
+                                min="1" 
+                                value="${player.matches}" 
+                                ${disabledAttr}
+                                onchange="editPlayerStat('${player.key}', 'matches', this.value)"
+                                class="w-12 text-center ${inputStyle} rounded px-1 py-1 text-gray-300 font-medium outline-none"
+                            >
+                        </td>
+                        <td class="py-3.5 px-3 text-center">
+                            <div class="inline-flex items-center gap-1 text-xs">
+                                <span class="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 font-bold">#${player.bestPlacement}</span>
+                                <span class="text-gray-500">/ avg ${avgPlace}</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-3 text-center">
+                            <input 
+                                type="number" 
+                                min="0" 
+                                value="${player.placementPoints}" 
+                                ${disabledAttr}
+                                onchange="editPlayerStat('${player.key}', 'placementPoints', this.value)"
+                                title="${isAdminAuthenticated ? 'Edit Placement Points' : ''}"
+                                class="w-14 text-center ${inputStyle} rounded px-1 py-1 text-gray-200 font-semibold outline-none"
+                            >
+                        </td>
+                        <td class="py-3.5 px-3 text-center">
+                            <input 
+                                type="number" 
+                                min="0" 
+                                value="${player.totalKills}" 
+                                ${disabledAttr}
+                                onchange="editPlayerStat('${player.key}', 'totalKills', this.value)"
+                                title="${isAdminAuthenticated ? 'Edit Total Kills' : ''}"
+                                class="w-14 text-center ${inputStyle} rounded px-1 py-1 text-gray-200 font-semibold outline-none"
+                            >
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            <span class="text-base font-black text-cyan-400">${player.totalPoints}</span>
+                        </td>
+                        ${isAdminAuthenticated ? `
+                        <td class="py-3.5 px-3 text-center">
+                            <button 
+                                onclick="deletePlayer('${player.key}')"
+                                class="text-gray-600 hover:text-red-400 transition p-1 rounded"
+                                title="Remove Leader"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </td>` : ''}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderHistory() {
+            const section = document.getElementById('historySection');
+            const list = document.getElementById('matchHistoryList');
+
+            if (matchHistory.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            list.innerHTML = matchHistory.slice(0, 9).map(item => `
+                <div class="bg-[#13141a] border border-fn-border rounded-xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-sm text-white">${escapeHtml(item.leader)}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${item.isUpdate ? 'bg-cyan-500/15 text-cyan-400' : 'bg-purple-500/15 text-purple-300'}">
+                                ${item.isUpdate ? 'UPDATED' : 'NEW'}
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">
+                            Placed <strong class="text-gray-200">#${item.placement}</strong> (${item.placePts} pts) • <strong class="text-gray-200">${item.kills}</strong> Kills (${item.killPts} pts)
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-sm font-black text-emerald-400">+${item.totalPts} pts</span>
+                        <span class="block text-[10px] text-gray-500 mt-0.5">${item.timestamp}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 7. CSV EXPORT & BOARD RESET
+        // ==========================================
+        function exportToCSV() {
+            const allPlayers = Object.values(playersMap).sort((a, b) => {
+                if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+                return b.totalKills - a.totalKills;
+            });
+
+            if (allPlayers.length === 0) {
+                showToast('Spreadsheet is empty! Add matches before exporting.', 'error');
+                return;
+            }
+
+            const headers = ['Rank', 'Leader Username', 'Matches Played', 'Best Placement', 'Placement History', 'Placement Points', 'Total Kills', 'Kill Points', 'Total Points'];
+            const rows = allPlayers.map((p, idx) => [
+                idx + 1,
+                `"${p.displayName.replace(/"/g, '""')}"`,
+                p.matches,
+                p.bestPlacement,
+                `"${p.placements.map(pl => '#' + pl).join(', ')}"`,
+                p.placementPoints,
+                p.totalKills,
+                p.killPoints,
+                p.totalPoints
+            ]);
+
+            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `fortnite_tournament_scores_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Spreadsheet exported to CSV!', 'success');
+        }
+
+        function openResetModal() {
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+        }
+
+        function confirmResetBoard() {
+            if (!isAdminAuthenticated) return;
+            playersMap = {};
+            pendingSubmissions = [];
+            matchHistory = [];
+            clearImages();
+            updateDatalist();
+            renderPendingQueue();
+            renderSpreadsheet();
+            renderHistory();
+            closeResetModal();
+            showToast('Tournament spreadsheet has been reset.', 'info');
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Initialize empty table view
+        renderSpreadsheet();
+    </script>
+</body>
+</html>
